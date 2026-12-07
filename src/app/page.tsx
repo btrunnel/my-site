@@ -13,25 +13,25 @@ const SERVICES = [
     lane: 2,
     title: "Reasoning & Uncertainty",
     href: "/reasoning",
-    blurb: "Audits syllogisms, updates on base rates, reads Bernoulli businesses.",
+    blurb: "Reads an argument and says how sure you should be.",
   },
   {
     lane: 3,
     title: "Decision Simulator",
     href: "/simulator",
-    blurb: "Simulates investment games and recommends the growth-optimal stake.",
+    blurb: "Plays an investment game many times and says how much to stake.",
   },
   {
     lane: 4,
     title: "Causality Audit",
     href: "/causality",
-    blurb: "Tells forks from pipes from colliders, and when to stratify.",
+    blurb: "Looks at a pattern and says whether changing one thing would change the result.",
   },
   {
     lane: 5,
     title: "Capstone: Live Decision Service",
     href: "/capstone",
-    blurb: "A full advocacy report on a real decision domain, backed by data.",
+    blurb: "Tells Patrick which of his two repair shops to work at next quarter.",
   },
 ];
 
@@ -53,7 +53,7 @@ export default function HomePage() {
         <img
           src={profile.photoPath}
           alt={profile.displayName}
-          className="h-48 w-48 shrink-0 rounded-full border border-line object-cover object-top sm:h-56 sm:w-56"
+          className="h-72 w-56 shrink-0 rounded-2xl border border-line object-cover object-top shadow-sm sm:h-80 sm:w-64"
         />
       </section>
 
@@ -61,16 +61,15 @@ export default function HomePage() {
       <section className="mt-28">
         <h2 className="text-2xl font-bold tracking-tight">A portfolio of decision services</h2>
         <p className="mt-4 max-w-prose text-muted">
-          Over the semester this site grows one live decision service per lane. Here&apos;s
-          what&apos;s coming:
+          Four decision services, one for each lane. Open any of them.
         </p>
         <ul className="mt-10 grid gap-5 sm:grid-cols-2">
           {SERVICES.map((s) => (
             <li
               key={s.lane}
-              className="rounded-2xl border border-line bg-surface p-7 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
+              className="rounded-2xl border-x border-b border-line border-t-4 border-t-accent bg-surface p-7 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
                 Lane {s.lane}
               </p>
               <h3 className="mt-3 text-lg font-bold">

@@ -42,7 +42,7 @@ export default async function CapstonePage() {
       <section className="mt-10">
         <h2 className="text-2xl font-bold">What should I do?</h2>
         <p data-capstone="recommendation" className="mt-3 max-w-prose">
-          Work at Shop 2 next quarter, because a typical quarter there comes out around 4,654 cars and you only miss your 4,470 target in about 3 quarters out of 100.
+          Work at Shop 2 next quarter. A typical quarter there is 4,654 cars, and you miss 4,470 about 3 times in 100.
         </p>
         <p className="mt-3 text-sm text-muted">
           Option <span data-capstone="action">{answer.action}</span>
@@ -58,7 +58,7 @@ export default async function CapstonePage() {
         <h2 className="text-2xl font-bold">Why not the other shop?</h2>
         <OutcomeChart probe={probe} runs={runs} outcomes={answer.outcomes} />
         <p className="mt-3 max-w-prose">
-          Shop 1 would give you a slightly bigger typical quarter, about 4,695 cars, but it misses 4,470 in 18 quarters out of 100, and since you said you can only live with a miss about 1 quarter in 10, that shop runs too close to the edge even though the average looks a little better.
+          Shop 1&apos;s typical quarter is 4,695 cars, a little higher. It misses 4,470 in 18 quarters out of 100. You only want that about 1 time in 10.
         </p>
       </section>
 
@@ -71,10 +71,10 @@ export default async function CapstonePage() {
           action={answer.action}
         />
         <p data-capstone="uncertainty" className="mt-3 max-w-prose">
-          In 9 quarters out of 10, Shop 2 lands somewhere between 4,498 and 4,813 cars, while Shop 1 swings much wider, from about 4,290 all the way to 5,104, and when you line the same quarter up against itself Shop 2 only comes out ahead 44 times out of 100, so Shop 1 still wins a lot of them. Shop 1&apos;s daily average with you there only comes from 2 days you actually worked there, so a few more weeks of you at Shop 1 would tighten that number and could change which shop I would tell you to pick.
+          In 9 quarters out of 10, Shop 2 lands between 4,498 and 4,813 cars. Shop 1 lands between 4,290 and 5,104. Shop 2 comes out ahead 44 times in 100. Shop 1&apos;s average with you there comes from only 2 days, so a few more weeks there could change the pick.
         </p>
         <p className="mt-3 max-w-prose">
-          If you decided you could stand missing 4,470 more often than 1 quarter in 10, Shop 1 would be the one to pick, since its typical quarter is higher, and more days with you actually working at Shop 1 could also show that the 2-day average was high or low, which could flip the call the other way.
+          If missing 4,470 more than 1 quarter in 10 was fine, Shop 1 would win on its higher typical quarter. More days with you at Shop 1 could change the pick too.
         </p>
       </section>
 
@@ -194,44 +194,55 @@ function OutcomeChart({
     <figure className="mt-4">
       <div data-capstone="outcome-chart" className="rounded-lg border border-line bg-surface p-3">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" className="text-ink">
-          <title>
-            Both shops, 10,000 quarters. The line is {cars(probe.limit.atLeast)} {String(probe.scenario.params.unit)}.
-          </title>
+          <title>{`Both shops, 10,000 quarters. The line is ${cars(probe.limit.atLeast)} ${String(probe.scenario.params.unit)}.`}</title>
+          <rect
+            x={left}
+            y={top - 6}
+            width={Math.max(limitX - left, 0)}
+            height={series.length * panelH + (series.length - 1) * gap + 8}
+            className="fill-accent"
+            opacity={0.08}
+          />
           {series.map((s, row) => {
             const y0 = top + row * (panelH + gap);
             const barW = plotW / bins;
+            const typicalX = xOf(s.outcome.typical);
             return (
               <g key={s.id}>
-                <text x={left} y={y0 - 8} fontSize={13} fill="currentColor">
+                <rect x={left - 28} y={y0 + 8} width={10} height={10} rx={2} className={row === 0 ? "fill-ink" : "fill-accent"} />
+                <text x={left} y={y0 - 8} fontSize={14} fontWeight={600} fill="currentColor">
                   {s.label}
                 </text>
+                <line x1={left} x2={left + plotW} y1={y0 + panelH} y2={y0 + panelH} className="stroke-line" strokeWidth={1} />
                 {s.counts.map((count, i) => {
-                  const h = (count / peak) * (panelH - 8);
+                  const h = (count / peak) * (panelH - 16);
                   return (
                     <rect
                       key={i}
-                      x={left + i * barW + 0.5}
+                      x={left + i * barW + 1}
                       y={y0 + panelH - h}
-                      width={Math.max(barW - 1, 1)}
+                      width={Math.max(barW - 2, 1)}
                       height={h}
+                      rx={2}
                       className={row === 0 ? "fill-ink" : "fill-accent"}
-                      opacity={0.85}
+                      opacity={0.9}
                     />
                   );
                 })}
+                <circle cx={typicalX} cy={y0 + 6} r={4} className={row === 0 ? "fill-paper stroke-ink" : "fill-paper stroke-accent"} strokeWidth={2} />
               </g>
             );
           })}
           <line
             x1={limitX}
             x2={limitX}
-            y1={top - 4}
+            y1={8}
             y2={top + series.length * panelH + (series.length - 1) * gap}
             className="stroke-accent"
-            strokeWidth={2}
-            strokeDasharray="4 3"
+            strokeWidth={2.5}
           />
-          <text x={limitX + 6} y={16} fontSize={12} fill="currentColor">
+          <rect x={limitX - 46} y={2} width={92} height={18} rx={9} className="fill-accent" />
+          <text x={limitX} y={15} textAnchor="middle" fontSize={11} className="fill-accent-ink">
             {cars(probe.limit.atLeast)} cars
           </text>
         </svg>
@@ -279,23 +290,35 @@ function HistoryChart({ probe }: { probe: CapstoneProbe }) {
           <title>Every past day: cars fixed, by shop and whether Patrick was there.</title>
           {groups.map((g, i) => {
             const cx = left + i * colW + colW / 2;
+            const bandX = left + i * colW + 8;
             return (
               <g key={g.label}>
+                <rect
+                  x={bandX}
+                  y={top}
+                  width={colW - 16}
+                  height={plotH}
+                  rx={10}
+                  className={g.shop === 1 ? "fill-ink" : "fill-accent"}
+                  opacity={0.06}
+                />
                 {g.cars.map((carsFixed, k) => {
-                  const spread = Math.min(colW * 0.55, 8 + g.cars.length);
+                  const spread = colW * 0.62;
                   const x = cx + ((k + 0.5) / g.cars.length - 0.5) * spread;
+                  const there = g.patrick === 1;
                   return (
                     <circle
                       key={k}
                       cx={x}
                       cy={yOf(carsFixed)}
-                      r={4}
-                      className={g.patrick === 1 ? "fill-accent" : "fill-ink"}
-                      opacity={0.8}
+                      r={there ? 5.5 : 4}
+                      className={there ? "fill-accent stroke-paper" : "fill-ink"}
+                      strokeWidth={there ? 1.5 : 0}
+                      opacity={there ? 1 : 0.55}
                     />
                   );
                 })}
-                <text x={cx} y={top + plotH + 28} textAnchor="middle" fontSize={11} fill="currentColor">
+                <text x={cx} y={top + plotH + 28} textAnchor="middle" fontSize={12} fontWeight={600} fill="currentColor">
                   {g.label}
                 </text>
                 <text x={cx} y={top + plotH + 46} textAnchor="middle" fontSize={11} className="fill-muted">
@@ -307,8 +330,7 @@ function HistoryChart({ probe }: { probe: CapstoneProbe }) {
         </svg>
       </div>
       <figcaption className="mt-2 text-sm text-muted">
-        One dot per past day. {probe.history.length} days in all. Filled accent means Patrick was
-        there.
+        One dot per past day, {probe.history.length} days in all. Bigger red dots are days Patrick was there.
       </figcaption>
     </figure>
   );
@@ -340,7 +362,7 @@ function Recipe({ probe }: { probe: CapstoneProbe }) {
           <title>The recipe: averages, then one day, then the quarter total.</title>
           <defs>
             <marker id="capstone-arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-              <path d="M0,0 L7,3 L0,6 Z" fill="currentColor" />
+              <path d="M0,0 L7,3 L0,6 Z" className="fill-accent" />
             </marker>
           </defs>
           {probe.dag.edges.map(([fromId, toId]) => {
@@ -358,8 +380,8 @@ function Recipe({ probe }: { probe: CapstoneProbe }) {
                 y1={y1}
                 x2={x2}
                 y2={y2 - 1}
-                stroke="currentColor"
-                strokeWidth={1.4}
+                className="stroke-accent"
+                strokeWidth={1.6}
                 markerEnd="url(#capstone-arrow)"
               />
             );
@@ -372,8 +394,8 @@ function Recipe({ probe }: { probe: CapstoneProbe }) {
                 width={box.w}
                 height={box.h}
                 rx={6}
-                className="fill-surface stroke-line"
-                strokeWidth={1.5}
+                className={box.n >= 9 ? "fill-surface stroke-accent" : "fill-surface stroke-ink"}
+                strokeWidth={box.n >= 9 ? 2 : 1.25}
               />
               <text x={box.x + box.w / 2} y={box.y + 26} textAnchor="middle" fontSize={13} fill="currentColor">
                 {box.line1}

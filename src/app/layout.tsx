@@ -30,16 +30,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={fontVariables} style={themeVars}>
       <body className="flex min-h-screen flex-col">
-        <header className="border-b border-line bg-paper">
+        <header className="bg-accent text-accent-ink">
           <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-6">
             <Link href="/" className="font-heading text-base font-bold tracking-tight">
               {profile.displayName}
             </Link>
-            <nav className="flex gap-8 text-sm font-medium tracking-wide text-muted uppercase">
-              <Link href="/" className="transition hover:text-ink">
+            <nav className="flex gap-8 text-sm font-medium tracking-wide uppercase">
+              <Link href="/" className="opacity-80 transition hover:opacity-100">
                 Home
               </Link>
-              <Link href="/about" className="transition hover:text-ink">
+              <Link href="/about" className="opacity-80 transition hover:opacity-100">
                 About
               </Link>
             </nav>

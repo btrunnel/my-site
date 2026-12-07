@@ -35,7 +35,7 @@ export const profile = {
 
   /** One decision you're proud of, in a sentence. */
   decisionImProudOf:
-    "I Joined Delta Sigma Pi which is a proffesional fraternity, and it has been a great experience.",
+    "I joined Delta Sigma Pi, a professional fraternity, and it has been a great experience.",
 
   /**
    * Your photo. Replace public/photo.svg with a real photo of you
@@ -52,13 +52,13 @@ export const profile = {
   rosterVisibility: "class" as "class" | "professor-only",
 
   /** A one-line tagline for your home page. Make it yours. */
-  tagline: "studying business and coding at the University of Delaware.",
+  tagline: "Business student at the University of Delaware.",
 
   /**
    * A short bio for your home page: two or three sentences, written like
    * a person, not a resume. What are you studying? What do you care about?
    */
-  bio: "I'm a business student at the University of Delaware. This site is my working portfolio: every course challenge deploys here as a live service.",
+  bio: "I'm from Middletown and I study business at Delaware. The tools on this site are the ones I built for class, and they run on live data.",
 
   /**
    * Your GitHub repo URL. The course platform reads this from /api/health to

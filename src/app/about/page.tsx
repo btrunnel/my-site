@@ -15,7 +15,7 @@ export default function AboutPage() {
         <img
           src={profile.photoPath}
           alt={profile.displayName}
-          className="h-64 w-64 shrink-0 rounded-2xl border border-line object-cover object-top"
+          className="h-80 w-64 shrink-0 rounded-2xl border border-line object-cover object-top shadow-sm"
         />
         <div className="pt-2">
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{profile.displayName}</h1>

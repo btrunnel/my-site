@@ -13,7 +13,7 @@
  * One word from: "regatta" | "dune" | "orchard" | "noir" | "studio"
  * (Or invent your own: copy a palette below, change the colors, name it.)
  */
-export const paletteChoice = "studio";
+export const paletteChoice = "brick";
 
 /** ── 2. Pick your font pairing ─────────────────────────────────────────
  * One word from: "editorial" | "geometric" | "classic"
@@ -21,7 +21,7 @@ export const paletteChoice = "studio";
  *   geometric — modern grotesk headings (tech/startup feel)
  *   classic   — high-contrast serif headings (timeless feel)
  */
-export const fontChoice = "geometric";
+export const fontChoice = "editorial";
 
 /** ── 3. (Optional) Override the accent ─────────────────────────────────
  * Set to any CSS color (e.g. "#c2410c" or "rebeccapurple") to replace the
@@ -91,6 +91,16 @@ export const PALETTES: Record<string, Palette> = {
     line: "#2c2c31",
     accent: "#e8b04b",
     accentInk: "#1a1508",
+  },
+  /** Warm paper and brick red, taken from my photo. */
+  brick: {
+    paper: "#f3e4d6",
+    surface: "#fff8f2",
+    ink: "#241816",
+    muted: "#6a534c",
+    line: "#e0c8b8",
+    accent: "#8e2f2a",
+    accentInk: "#fff8f2",
   },
   /** White paper, black ink, one accent — gallery by day. */
   studio: {
