@@ -1,20 +1,395 @@
-import { ComingSoon } from "@/components/ComingSoon";
+import { loadLatest } from "@/lib/capstone-store";
+import { simulateAll } from "@/lib/capstone-simulate";
+import type { CapstoneProbe, Outcome } from "@/lib/capstone-helpers";
 
-export const metadata = { title: "Capstone — coming soon" };
+export const metadata = { title: "Which shop next quarter" };
 
-/**
- * ── TODO: Lane 5 — your /capstone page ───────────────────────────────────
- * The capstone's page check expects a full advocacy report here (the
- * Patrick standard from Chapter 22), bound to your API's live answers via
- * data-capstone="..." attributes. Build it when you take on the challenge
- * (Chapters 20–22).
- */
-export default function CapstonePage() {
+export const dynamic = "force-dynamic";
+
+export default async function CapstonePage() {
+  const latest = await loadLatest();
+  if (!latest) {
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-14">
+        <h1 className="text-4xl font-bold">Which shop next quarter</h1>
+        <p className="mt-4 max-w-prose text-muted">
+          The report shows up here after the service answers Patrick&apos;s problem.
+        </p>
+      </main>
+    );
+  }
+
+  const { probe, answer } = latest;
+  const runs = simulateAll(probe);
+  if (!runs) {
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-14">
+        <h1 className="text-4xl font-bold">Which shop next quarter</h1>
+        <p className="mt-4 text-muted">The simulation is not ready yet.</p>
+      </main>
+    );
+  }
+
+  const choice = answer.outcomes[answer.action];
+  const unit = String(probe.scenario.params.unit);
+  const limit = probe.limit.atLeast;
+
   return (
-    <ComingSoon
-      lane={5}
-      title="Capstone: Live Decision Service"
-      description="A full advocacy report on a decision domain I choose (staffing, inventory, pricing, or channels). Built after Lane 5."
-    />
+    <main className="mx-auto max-w-3xl px-6 py-14">
+      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent">Lane 5</p>
+      <h1 className="mt-3 text-4xl font-bold">Which shop should Patrick work at?</h1>
+
+      <section className="mt-10">
+        <h2 className="text-2xl font-bold">What should I do?</h2>
+        <p data-capstone="recommendation" className="mt-3 max-w-prose">
+          Work at Shop 2 next quarter, because a typical quarter there comes out around 4,654 cars and you only miss your 4,470 target in about 3 quarters out of 100.
+        </p>
+        <p className="mt-3 text-sm text-muted">
+          Option <span data-capstone="action">{answer.action}</span>
+          {" · "}
+          typical quarter <span data-capstone="typical-result">{cars(choice.typical)}</span> {unit}
+          {" · "}
+          misses {cars(limit)}{" "}
+          <span data-capstone="chance-short">{in100(choice.chanceShort)}</span>
+        </p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-2xl font-bold">Why not the other shop?</h2>
+        <OutcomeChart probe={probe} runs={runs} outcomes={answer.outcomes} />
+        <p className="mt-3 max-w-prose">
+          Shop 1 would give you a slightly bigger typical quarter, about 4,695 cars, but it misses 4,470 in 18 quarters out of 100, and since you said you can only live with a miss about 1 quarter in 10, that shop runs too close to the edge even though the average looks a little better.
+        </p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-2xl font-bold">How sure can I be?</h2>
+        <OutcomeTable
+          probe={probe}
+          outcomes={answer.outcomes}
+          beats={answer.chanceActionBeatsOther}
+          action={answer.action}
+        />
+        <p data-capstone="uncertainty" className="mt-3 max-w-prose">
+          In 9 quarters out of 10, Shop 2 lands somewhere between 4,498 and 4,813 cars, while Shop 1 swings much wider, from about 4,290 all the way to 5,104, and when you line the same quarter up against itself Shop 2 only comes out ahead 44 times out of 100, so Shop 1 still wins a lot of them. Shop 1&apos;s daily average with you there only comes from 2 days you actually worked there, so a few more weeks of you at Shop 1 would tighten that number and could change which shop I would tell you to pick.
+        </p>
+        <p className="mt-3 max-w-prose">
+          If you decided you could stand missing 4,470 more often than 1 quarter in 10, Shop 1 would be the one to pick, since its typical quarter is higher, and more days with you actually working at Shop 1 could also show that the 2-day average was high or low, which could flip the call the other way.
+        </p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-2xl font-bold">Where do these numbers come from?</h2>
+        <HistoryChart probe={probe} />
+        <Recipe probe={probe} />
+      </section>
+    </main>
+  );
+}
+
+function cars(n: number): string {
+  return Math.round(n).toLocaleString("en-US");
+}
+
+function in100(p: number): string {
+  return `${Math.round(p * 100)} in 100`;
+}
+
+function OutcomeTable({
+  probe,
+  outcomes,
+  beats,
+  action,
+}: {
+  probe: CapstoneProbe;
+  outcomes: Record<string, Outcome>;
+  beats: number;
+  action: string;
+}) {
+  const other = probe.candidates.find((c) => c.id !== action);
+  const picked = probe.candidates.find((c) => c.id === action);
+  return (
+    <figure className="mt-4 overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="text-muted">
+          <tr>
+            <th className="py-1 pr-4 font-medium">Shop</th>
+            <th className="py-1 pr-4 font-medium">Typical quarter</th>
+            <th className="py-1 pr-4 font-medium">Low end</th>
+            <th className="py-1 pr-4 font-medium">High end</th>
+            <th className="py-1 font-medium">Misses {cars(probe.limit.atLeast)}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {probe.candidates.map((c) => {
+            const o = outcomes[c.id];
+            return (
+              <tr key={c.id} className="border-t border-line tabular-nums">
+                <td className="py-2 pr-4">{c.label}</td>
+                <td className="py-2 pr-4">{cars(o.typical)}</td>
+                <td className="py-2 pr-4">{cars(o.low)}</td>
+                <td className="py-2 pr-4">{cars(o.high)}</td>
+                <td className="py-2">{in100(o.chanceShort)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <figcaption className="mt-2 text-sm text-muted">
+        Low end and high end hold 9 quarters out of 10.
+        {picked && other
+          ? ` ${picked.label} comes out ahead of ${other.label} in the same quarter ${in100(beats)}.`
+          : null}
+      </figcaption>
+    </figure>
+  );
+}
+
+function histogram(values: number[], lo: number, hi: number, bins: number): number[] {
+  const counts = new Array<number>(bins).fill(0);
+  const span = hi - lo || 1;
+  for (const v of values) {
+    let i = Math.floor(((v - lo) / span) * bins);
+    if (i < 0) i = 0;
+    if (i >= bins) i = bins - 1;
+    counts[i] += 1;
+  }
+  return counts;
+}
+
+function OutcomeChart({
+  probe,
+  runs,
+  outcomes,
+}: {
+  probe: CapstoneProbe;
+  runs: Record<string, number[]>;
+  outcomes: Record<string, Outcome>;
+}) {
+  const bins = 36;
+  const all = probe.candidates.flatMap((c) => runs[c.id]);
+  const pad = 40;
+  const lo = Math.min(...all, probe.limit.atLeast) - pad;
+  const hi = Math.max(...all, probe.limit.atLeast) + pad;
+  const series = probe.candidates.map((c) => ({
+    id: c.id,
+    label: c.label,
+    counts: histogram(runs[c.id], lo, hi, bins),
+    outcome: outcomes[c.id],
+  }));
+  const peak = Math.max(...series.flatMap((s) => s.counts), 1);
+
+  const W = 720;
+  const H = 320;
+  const left = 44;
+  const right = 16;
+  const top = 28;
+  const plotW = W - left - right;
+  const panelH = 110;
+  const gap = 36;
+  const xOf = (v: number) => left + ((v - lo) / (hi - lo)) * plotW;
+  const limitX = xOf(probe.limit.atLeast);
+
+  return (
+    <figure className="mt-4">
+      <div data-capstone="outcome-chart" className="rounded-lg border border-line bg-surface p-3">
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" className="text-ink">
+          <title>
+            Both shops, 10,000 quarters. The line is {cars(probe.limit.atLeast)} {String(probe.scenario.params.unit)}.
+          </title>
+          {series.map((s, row) => {
+            const y0 = top + row * (panelH + gap);
+            const barW = plotW / bins;
+            return (
+              <g key={s.id}>
+                <text x={left} y={y0 - 8} fontSize={13} fill="currentColor">
+                  {s.label}
+                </text>
+                {s.counts.map((count, i) => {
+                  const h = (count / peak) * (panelH - 8);
+                  return (
+                    <rect
+                      key={i}
+                      x={left + i * barW + 0.5}
+                      y={y0 + panelH - h}
+                      width={Math.max(barW - 1, 1)}
+                      height={h}
+                      className={row === 0 ? "fill-ink" : "fill-accent"}
+                      opacity={0.85}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+          <line
+            x1={limitX}
+            x2={limitX}
+            y1={top - 4}
+            y2={top + series.length * panelH + (series.length - 1) * gap}
+            className="stroke-accent"
+            strokeWidth={2}
+            strokeDasharray="4 3"
+          />
+          <text x={limitX + 6} y={16} fontSize={12} fill="currentColor">
+            {cars(probe.limit.atLeast)} cars
+          </text>
+        </svg>
+      </div>
+      <figcaption className="mt-2 text-sm text-muted">
+        Each bar is how often a quarter landed in that range. Quarters to the left of the line miss{" "}
+        {cars(probe.limit.atLeast)} cars.
+      </figcaption>
+    </figure>
+  );
+}
+
+function HistoryChart({ probe }: { probe: CapstoneProbe }) {
+  const groups = [
+    { shop: 1, patrick: 1, label: "Shop 1, Patrick there" },
+    { shop: 1, patrick: 0, label: "Shop 1, without him" },
+    { shop: 2, patrick: 1, label: "Shop 2, Patrick there" },
+    { shop: 2, patrick: 0, label: "Shop 2, without him" },
+  ].map((g) => ({
+    ...g,
+    cars: probe.history
+      .filter((row) => Number(row.shop) === g.shop && Number(row.patrick) === g.patrick)
+      .map((row) => Number(row.cars)),
+  }));
+
+  const values = groups.flatMap((g) => g.cars);
+  const lo = Math.min(...values) - 3;
+  const hi = Math.max(...values) + 3;
+  const W = 720;
+  const H = 300;
+  const left = 40;
+  const top = 16;
+  const plotH = 210;
+  const colW = (W - left - 16) / groups.length;
+  const yOf = (v: number) => top + ((hi - v) / (hi - lo)) * plotH;
+
+  return (
+    <figure className="mt-4">
+      <div
+        data-capstone="all-data-chart"
+        data-points={probe.history.length}
+        className="rounded-lg border border-line bg-surface p-3"
+      >
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" className="text-ink">
+          <title>Every past day: cars fixed, by shop and whether Patrick was there.</title>
+          {groups.map((g, i) => {
+            const cx = left + i * colW + colW / 2;
+            return (
+              <g key={g.label}>
+                {g.cars.map((carsFixed, k) => {
+                  const spread = Math.min(colW * 0.55, 8 + g.cars.length);
+                  const x = cx + ((k + 0.5) / g.cars.length - 0.5) * spread;
+                  return (
+                    <circle
+                      key={k}
+                      cx={x}
+                      cy={yOf(carsFixed)}
+                      r={4}
+                      className={g.patrick === 1 ? "fill-accent" : "fill-ink"}
+                      opacity={0.8}
+                    />
+                  );
+                })}
+                <text x={cx} y={top + plotH + 28} textAnchor="middle" fontSize={11} fill="currentColor">
+                  {g.label}
+                </text>
+                <text x={cx} y={top + plotH + 46} textAnchor="middle" fontSize={11} className="fill-muted">
+                  {g.cars.length} days
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <figcaption className="mt-2 text-sm text-muted">
+        One dot per past day. {probe.history.length} days in all. Filled accent means Patrick was
+        there.
+      </figcaption>
+    </figure>
+  );
+}
+
+// Short names on the boxes. Edit the words if you want. Numbers match the list under the drawing.
+const RECIPE_BOXES: { id: string; n: number; line1: string; line2: string; x: number; y: number; w: number; h: number }[] = [
+  { id: "avg-shop-1-with", n: 1, line1: "1. Shop 1 average", line2: "with Patrick", x: 24, y: 16, w: 170, h: 62 },
+  { id: "avg-shop-2-without", n: 2, line1: "2. Shop 2 average", line2: "without Patrick", x: 214, y: 16, w: 170, h: 62 },
+  { id: "avg-shop-1-without", n: 3, line1: "3. Shop 1 average", line2: "without Patrick", x: 404, y: 16, w: 170, h: 62 },
+  { id: "avg-shop-2-with", n: 4, line1: "4. Shop 2 average", line2: "with Patrick", x: 594, y: 16, w: 170, h: 62 },
+  { id: "cars-shop-1-with", n: 5, line1: "5. Shop 1, one day", line2: "with Patrick", x: 24, y: 150, w: 170, h: 62 },
+  { id: "cars-shop-2-without", n: 6, line1: "6. Shop 2, one day", line2: "without Patrick", x: 214, y: 150, w: 170, h: 62 },
+  { id: "cars-shop-1-without", n: 7, line1: "7. Shop 1, one day", line2: "without Patrick", x: 404, y: 150, w: 170, h: 62 },
+  { id: "cars-shop-2-with", n: 8, line1: "8. Shop 2, one day", line2: "with Patrick", x: 594, y: 150, w: 170, h: 62 },
+  { id: "total-shop-1", n: 9, line1: "9. Quarter total", line2: "if he works at Shop 1", x: 24, y: 290, w: 360, h: 62 },
+  { id: "total-shop-2", n: 10, line1: "10. Quarter total", line2: "if he works at Shop 2", x: 404, y: 290, w: 360, h: 62 },
+];
+
+function Recipe({ probe }: { probe: CapstoneProbe }) {
+  const byId = new Map(RECIPE_BOXES.map((box) => [box.id, box]));
+  const plain = new Map(probe.dag.nodes.map((node) => [node.id, node.plain]));
+
+  return (
+    <figure className="mt-8">
+      <h3 className="text-xl font-bold">How a quarter gets its number</h3>
+      <div data-capstone="dag" data-nodes={probe.dag.nodes.length} className="mt-3">
+        <svg viewBox="0 0 788 370" width="100%" role="img" className="text-ink">
+          <title>The recipe: averages, then one day, then the quarter total.</title>
+          <defs>
+            <marker id="capstone-arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L7,3 L0,6 Z" fill="currentColor" />
+            </marker>
+          </defs>
+          {probe.dag.edges.map(([fromId, toId]) => {
+            const from = byId.get(fromId);
+            const to = byId.get(toId);
+            if (!from || !to) return null;
+            const x1 = from.x + from.w / 2;
+            const y1 = from.y + from.h;
+            const x2 = to.x + to.w / 2;
+            const y2 = to.y;
+            return (
+              <line
+                key={`${fromId}-${toId}`}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2 - 1}
+                stroke="currentColor"
+                strokeWidth={1.4}
+                markerEnd="url(#capstone-arrow)"
+              />
+            );
+          })}
+          {RECIPE_BOXES.map((box) => (
+            <g key={box.id}>
+              <rect
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                rx={6}
+                className="fill-surface stroke-line"
+                strokeWidth={1.5}
+              />
+              <text x={box.x + box.w / 2} y={box.y + 26} textAnchor="middle" fontSize={13} fill="currentColor">
+                {box.line1}
+              </text>
+              <text x={box.x + box.w / 2} y={box.y + 44} textAnchor="middle" fontSize={12} fill="currentColor">
+                {box.line2}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm">
+          {RECIPE_BOXES.map((box) => (
+            <li key={box.id}>{plain.get(box.id)}</li>
+          ))}
+        </ol>
+      </div>
+    </figure>
   );
 }
